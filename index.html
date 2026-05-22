@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home Maintenance Schedule</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --cream: #FAF7F2; --ink: #1C1C1C; --sage: #7A9E7E; --sage-light: #C8DBC9;
+    --rust: #C0614A; --rust-light: #F2DDD9; --gold: #C8A84B; --gold-light: #F5EDD0;
+    --slate: #5B6E8C; --slate-light: #D5DDE9; --lav: #8870A8; --lav-light: #E0D8EE;
+    --teal: #4A8C8C; --teal-light: #C8DEDE; --warm-gray: #E8E3DB;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+
+  /* HEADER */
+  header { background: var(--ink); padding: 36px 40px 28px; position: relative; overflow: hidden; }
+  header::before { content: ''; position: absolute; top: -60px; right: -60px; width: 220px; height: 220px; background: var(--sage); border-radius: 50%; opacity: 0.18; }
+  header::after  { content: ''; position: absolute; bottom: -40px; left: 30%; width: 140px; height: 140px; background: var(--gold); border-radius: 50%; opacity: 0.10; }
+  .header-label  { font-size: 11px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: var(--sage-light); margin-bottom: 8px; }
+  header h1      { font-family: 'Playfair Display', serif; font-size: clamp(28px,4vw,42px); font-weight: 900; color: #fff; line-height: 1.1; position: relative; z-index: 1; }
+  header h1 span { color: var(--gold); }
+  .header-sub    { font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 8px; font-weight: 300; }
+
+  /* NAV */
+  nav { display: flex; background: var(--warm-gray); border-bottom: 2px solid rgba(0,0,0,0.08); }
+  nav button { flex: 1; padding: 14px 10px; border: none; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: rgba(28,28,28,0.45); cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; margin-bottom: -2px; }
+  nav button.active { color: var(--ink); border-bottom-color: var(--ink); background: var(--cream); }
+  nav button:hover:not(.active) { color: var(--ink); background: rgba(255,255,255,0.5); }
+
+  /* VIEWS */
+  .view { display: none; padding: 32px 28px 48px; }
+  .view.active { display: block; }
+
+  /* ── WEEKLY ── */
+  .week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .day-card  { background: #fff; border-radius: 14px; border: 1.5px solid var(--warm-gray); overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+  .day-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+  .day-header { padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; }
+  .day-name   { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; }
+  .day-badge  { font-size: 10px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; padding: 3px 10px; border-radius: 20px; }
+  .task-list  { padding: 4px 18px 16px; }
+  .task-item  { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px dashed rgba(0,0,0,0.07); font-size: 13.5px; cursor: pointer; transition: opacity 0.2s; }
+  .task-item:last-child { border-bottom: none; }
+  .task-item.done { opacity: 0.38; }
+  .task-item.done .task-text { text-decoration: line-through; }
+  .task-check { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid currentColor; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; font-size: 11px; transition: all 0.15s; }
+  .task-item.done .task-check { background: currentColor; }
+  .task-item.done .task-check::after { content: '✓'; color: #fff; }
+  .task-who { margin-left: auto; font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; opacity: 0.45; flex-shrink: 0; }
+
+  /* day colour themes */
+  .theme-sage  .day-header { background: var(--sage-light); }
+  .theme-sage  .day-name, .theme-sage  .task-check, .theme-sage  .task-item { color: #3B6B40; }
+  .theme-sage  .day-badge  { background: var(--sage);  color:#fff; }
+  .theme-rust  .day-header { background: var(--rust-light); }
+  .theme-rust  .day-name, .theme-rust  .task-check, .theme-rust  .task-item { color: var(--rust); }
+  .theme-rust  .day-badge  { background: var(--rust);  color:#fff; }
+  .theme-gold  .day-header { background: var(--gold-light); }
+  .theme-gold  .day-name, .theme-gold  .task-check, .theme-gold  .task-item { color: #7A6020; }
+  .theme-gold  .day-badge  { background: var(--gold);  color:#fff; }
+  .theme-slate .day-header { background: var(--slate-light); }
+  .theme-slate .day-name, .theme-slate .task-check, .theme-slate .task-item { color: var(--slate); }
+  .theme-slate .day-badge  { background: var(--slate); color:#fff; }
+  .theme-lav   .day-header { background: var(--lav-light); }
+  .theme-lav   .day-name, .theme-lav   .task-check, .theme-lav   .task-item { color: var(--lav); }
+  .theme-lav   .day-badge  { background: var(--lav);   color:#fff; }
+  .theme-teal  .day-header { background: var(--teal-light); }
+  .theme-teal  .day-name, .theme-teal  .task-check, .theme-teal  .task-item { color: var(--teal); }
+  .theme-teal  .day-badge  { background: var(--teal);  color:#fff; }
+  .theme-ink   .day-header { background: #E8E8E8; }
+  .theme-ink   .day-name, .theme-ink   .task-check, .theme-ink   .task-item { color: var(--ink); }
+  .theme-ink   .day-badge  { background: var(--ink);   color:#fff; }
+
+  /* ── MONTHLY ── */
+  .progress-row  { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
+  .progress-bar  { flex:1; background: var(--warm-gray); border-radius:20px; height:6px; overflow:hidden; }
+  .progress-fill { height:100%; background: linear-gradient(90deg, var(--sage), var(--slate)); border-radius:20px; transition: width 0.4s ease; }
+  .progress-label { font-size:12px; color:rgba(28,28,28,0.5); white-space:nowrap; }
+
+  .month-section       { margin-bottom:28px; }
+  .month-section-title {
+    font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px; border-radius: 10px; margin-bottom: 6px; cursor: pointer;
+    user-select: none;
+  }
+  .month-section-title .sec-icon  { font-size:18px; }
+  .month-section-title .sec-arrow { margin-left:auto; font-size:12px; transition: transform 0.2s; opacity:0.6; }
+  .month-section-title.collapsed .sec-arrow { transform: rotate(-90deg); }
+  .month-checklist     { background:#fff; border-radius:12px; border:1.5px solid var(--warm-gray); overflow:hidden; }
+  .month-checklist.hidden { display:none; }
+
+  .mc-item {
+    display:flex; align-items:flex-start; gap:12px;
+    padding:11px 18px; border-bottom:1px dashed rgba(0,0,0,0.07);
+    cursor:pointer; transition:opacity 0.2s; font-size:13.5px;
+  }
+  .mc-item:last-child { border-bottom:none; }
+  .mc-item.done { opacity:0.38; }
+  .mc-item.done .mc-text { text-decoration:line-through; }
+  .mc-check {
+    width:20px; height:20px; border-radius:6px; border:1.5px solid currentColor;
+    flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center;
+    font-size:12px; transition:all 0.15s;
+  }
+  .mc-item.done .mc-check { background:currentColor; }
+  .mc-item.done .mc-check::after { content:'✓'; color:#fff; }
+  .mc-body   { flex:1; }
+  .mc-text   { font-size:14px; font-weight:500; margin-bottom:2px; }
+  .mc-desc   { font-size:12px; color:rgba(28,28,28,0.5); line-height:1.4; }
+  .mc-who    { font-size:10px; font-weight:500; text-transform:uppercase; letter-spacing:1px; opacity:0.45; margin-left:auto; flex-shrink:0; align-self:center; }
+
+  /* reset btn */
+  .reset-btn { display:block; margin:28px auto 0; padding:10px 28px; background:transparent; border:1.5px solid var(--warm-gray); border-radius:30px; font-family:'DM Sans',sans-serif; font-size:12px; font-weight:500; letter-spacing:1.5px; text-transform:uppercase; color:rgba(28,28,28,0.4); cursor:pointer; transition:all 0.2s; }
+  .reset-btn:hover { border-color:var(--ink); color:var(--ink); }
+
+  /* banner */
+  @keyframes fadeInDown { from{opacity:0;transform:translateX(-50%) translateY(-12px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+  @keyframes fadeOut    { from{opacity:1} to{opacity:0} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-label">House with Yard · Two Person Household</div>
+  <h1>Home <span>Maintenance</span><br>Schedule</h1>
+  <div class="header-sub">Weekly &amp; Monthly · LVP downstairs · Carpet upstairs</div>
+</header>
+
+<nav>
+  <button class="active" onclick="switchView('weekly',this)">Weekly</button>
+  <button onclick="switchView('monthly',this)">Monthly</button>
+</nav>
+
+<div id="weekly" class="view active">
+  <div class="week-grid" id="weekGrid"></div>
+  <button class="reset-btn" onclick="resetWeek()">Reset Week</button>
+</div>
+
+<div id="monthly" class="view">
+  <div class="progress-row">
+    <span class="progress-label" id="monthProgressLabel">0 of 0 tasks completed</span>
+    <div class="progress-bar"><div class="progress-fill" id="monthProgress" style="width:0%"></div></div>
+  </div>
+  <div id="monthContent"></div>
+  <button class="reset-btn" onclick="resetMonth()">Reset Month</button>
+</div>
+
+<script>
+/* ─── WEEKLY DATA ──────────────────────────────────────────────────────────── */
+const DAYS = [
+  { name:'Monday', theme:'theme-sage', badge:'Kitchen', tasks:[
+    { text:'Wipe countertops, stovetop & backsplash', who:'P1' },
+    { text:'Clean sink, faucet & garbage disposal rim', who:'P2' },
+    { text:'Sweep & damp-mop LVP kitchen floor', who:'P1' },
+    { text:'Wipe microwave inside & out', who:'P2' },
+    { text:'Take out kitchen trash & recycling', who:'Both' },
+  ]},
+  { name:'Tuesday', theme:'theme-rust', badge:'Laundry', tasks:[
+    { text:'Run & switch laundry load(s)', who:'P1' },
+    { text:'Fold & put away clean clothes', who:'P2' },
+    { text:'Vacuum upstairs carpet (bedrooms & hallway)', who:'P1' },
+    { text:'Spot-treat any carpet stains before vacuuming', who:'P2' },
+  ]},
+  { name:'Wednesday', theme:'theme-gold', badge:'Downstairs Floors', tasks:[
+    { text:'Sweep all LVP downstairs (dry microfiber mop)', who:'P2' },
+    { text:'Damp-mop LVP — use pH-neutral cleaner, no steam', who:'P1' },
+    { text:'Wipe baseboards & door frames downstairs', who:'P2' },
+    { text:'Dust furniture & hard surfaces downstairs', who:'P1' },
+  ]},
+  { name:'Thursday', theme:'theme-slate', badge:'Bathrooms', tasks:[
+    { text:'Scrub toilets (bowl, seat, base & handle)', who:'P2' },
+    { text:'Clean sinks & wipe mirrors streak-free', who:'P1' },
+    { text:'Scrub shower/tub & squeegee glass door', who:'P2' },
+    { text:'Sweep & mop bathroom floors', who:'P1' },
+    { text:'Replace hand towels & restock toiletries', who:'Both' },
+  ]},
+  { name:'Friday', theme:'theme-lav', badge:'Tidy & Trash', tasks:[
+    { text:'Declutter & tidy all common area surfaces', who:'Both' },
+    { text:'Empty all interior trash bins', who:'P2' },
+    { text:'Wipe light switches, door handles & remotes', who:'P1' },
+    { text:'Quick fridge wipe-down & check expiry dates', who:'P2' },
+    { text:'Roll bins to curb if collection is Saturday', who:'P1' },
+  ]},
+  { name:'Saturday', theme:'theme-teal', badge:'Yard & Windows', tasks:[
+    { text:'Mow lawn (spring–fall) or rake debris (fall–winter)', who:'P1' },
+    { text:'Water garden beds & potted plants', who:'P2' },
+    { text:'Weed garden beds & clear patio of debris', who:'Both' },
+    { text:'Clean interior window glass (1–2 rooms/week rotating)', who:'P2' },
+    { text:'Wipe interior window sills & tracks', who:'P1' },
+  ]},
+  { name:'Sunday', theme:'theme-ink', badge:'Prep & Review', tasks:[
+    { text:'Plan weekly meals & write grocery list', who:'Both' },
+    { text:'Restock household supplies (paper goods, soap, etc.)', who:'P2' },
+    { text:'Quick vacuum of high-traffic carpet spots', who:'P1' },
+    { text:'Review next week\'s schedule & upcoming tasks', who:'Both' },
+  ]},
+];
+
+/* ─── MONTHLY DATA ─────────────────────────────────────────────────────────── */
+const MONTHLY = [
+  { section:'Kitchen Deep-Clean', icon:'🍳', color:'#3B6B40', bg:'#C8DBC9', items:[
+    { text:'Deep-clean oven interior, racks & range hood filter', desc:'Degrease thoroughly; soak racks overnight if needed', who:'P1' },
+    { text:'Descale coffee maker & kettle', desc:'Run a vinegar or citric acid cycle', who:'P2' },
+    { text:'Clean refrigerator coils (rear/bottom)', desc:'Vacuum dust buildup to improve efficiency', who:'P1' },
+    { text:'Wipe inside fridge shelves & drawers', desc:'Remove all items, discard expired food', who:'Both' },
+    { text:'Deep-clean dishwasher filter & run a cleaner cycle', desc:'Removes grease and odour buildup', who:'P2' },
+    { text:'Descale faucet aerator', desc:'Unscrew, soak in vinegar, rinse & reinstall', who:'P1' },
+  ]},
+  { section:'LVP Floors (Downstairs)', icon:'🪵', color:'#7A6020', bg:'#F5EDD0', items:[
+    { text:'Move furniture & sweep/mop underneath', desc:'Catches dust bunnies along baseboards & under sofas', who:'Both' },
+    { text:'Inspect LVP for lifted edges, chips or gaps', desc:'Address any lifting with appropriate adhesive or call installer', who:'P1' },
+    { text:'Clean LVP with manufacturer-approved cleaner', desc:'Avoid excess water, vinegar, wax or steam', who:'P2' },
+    { text:'Wipe baseboards & quarter-round trim', desc:'Use damp cloth; dry immediately', who:'P1' },
+  ]},
+  { section:'Carpets (Upstairs)', icon:'🛏️', color:'#C0614A', bg:'#F2DDD9', items:[
+    { text:'Deep-vacuum all upstairs carpet with attachments', desc:'Use crevice tool along walls and under bed frames', who:'P1' },
+    { text:'Treat any stains or high-traffic worn areas', desc:'Use a carpet spot cleaner; blot, never rub', who:'P2' },
+    { text:'Baking soda deodorise (optional)', desc:'Sprinkle, leave 20 min, vacuum thoroughly', who:'Either' },
+    { text:'Check & rotate bedroom rugs', desc:'Prevents uneven wear patterns', who:'Both' },
+  ]},
+  { section:'Windows (Inside & Out)', icon:'🪟', color:'#4A8C8C', bg:'#C8DEDE', items:[
+    { text:'Clean all interior window glass', desc:'Glass cleaner + microfibre cloth; work in sections', who:'P2' },
+    { text:'Wipe all interior window sills & tracks', desc:'Use damp cloth; remove debris from tracks with a brush', who:'P1' },
+    { text:'Clean exterior windows (ground floor)', desc:'Bucket, squeegee & glass cleaner; do on a cloudy day', who:'Both' },
+    { text:'Clean window screens', desc:'Remove screens, hose down & scrub gently, let dry before reinstalling', who:'P1' },
+    { text:'Inspect caulking & weatherstripping around windows', desc:'Reseal any gaps to prevent drafts & moisture intrusion', who:'P2' },
+  ]},
+  { section:'Bathrooms Deep-Clean', icon:'🚿', color:'#5B6E8C', bg:'#D5DDE9', items:[
+    { text:'Scrub & reseal grout in shower/tub area', desc:'Use grout brush; apply sealant if grout looks porous', who:'P1' },
+    { text:'Deep-clean showerhead (descale)', desc:'Soak in vinegar bag overnight or use descaler spray', who:'P2' },
+    { text:'Clean exhaust fan grille & vent', desc:'Vacuum dust from cover; ensures proper ventilation', who:'P1' },
+    { text:'Wipe cabinet interiors & restock supplies', desc:'Check for expired items; organise under-sink storage', who:'Both' },
+    { text:'Test & check GFCI outlets in bathrooms', desc:'Press test then reset button; replace if unresponsive', who:'P2' },
+  ]},
+  { section:'Outdoor & Yard', icon:'🌿', color:'#3B6B40', bg:'#D4EAD5', items:[
+    { text:'Trim hedges, shrubs & overhanging branches', desc:'Shape growth & remove dead wood', who:'P1' },
+    { text:'Apply seasonal lawn fertiliser or weed treatment', desc:'Check season-appropriate product', who:'P2' },
+    { text:'Clear & inspect gutters & downspouts', desc:'Remove leaves; check for proper drainage away from foundation', who:'P1' },
+    { text:'Walk the exterior perimeter of the house', desc:'Look for cracks, peeling paint, pest entry points', who:'Both' },
+    { text:'Power wash driveway, walkways & patio', desc:'Pay attention to algae/moss growth in shady spots', who:'P1' },
+  ]},
+  { section:'HVAC & Safety', icon:'💨', color:'#8870A8', bg:'#E0D8EE', items:[
+    { text:'Replace HVAC air filter', desc:'Check size printed on old filter; replace every 1–3 months', who:'P1' },
+    { text:'Test all smoke & CO detectors', desc:'Press test button; replace battery if chirping', who:'Both' },
+    { text:'Vacuum HVAC vents & return air grilles', desc:'Prevents dust from recirculating through the system', who:'P2' },
+    { text:'Check water heater for leaks or sediment', desc:'Listen for popping sounds = sediment buildup; flush annually', who:'P1' },
+    { text:'Inspect & restock emergency kit', desc:'Water, batteries, first aid, medications, flashlight', who:'Both' },
+  ]},
+  { section:'Laundry & Linen', icon:'🧺', color:'#C06060', bg:'#FDE8E8', items:[
+    { text:'Wash all bed linens, duvet covers & pillowcases', desc:'Hot wash where care label permits', who:'Both' },
+    { text:'Wash or launder throw blankets & pillow covers', desc:'Check care labels; air-dry chunky knits', who:'P2' },
+    { text:'Clean washing machine drum', desc:'Run hot empty cycle with machine cleaner tablet', who:'P1' },
+    { text:'Clean dryer lint trap housing & exhaust duct', desc:'Clear full duct annually to prevent fire hazard', who:'P1' },
+    { text:'Launder curtains or drapes', desc:'Check care label; most can be tumble-dried on low', who:'P2' },
+  ]},
+];
+
+/* ─── STATE & PERSISTENCE ──────────────────────────────────────────────────── */
+let weekState = {}, monthState = {};
+
+function getWeekId() {
+  const now = new Date();
+  const jan4 = new Date(now.getFullYear(), 0, 4);
+  const start = new Date(jan4);
+  start.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
+  const week = Math.floor((now - start) / (7 * 86400000)) + 1;
+  return `${now.getFullYear()}-W${String(week).padStart(2,'0')}`;
+}
+function getMonthId() {
+  const n = new Date();
+  return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`;
+}
+function saveState() {
+  try {
+    localStorage.setItem('hms_weekState',  JSON.stringify(weekState));
+    localStorage.setItem('hms_weekId',     getWeekId());
+    localStorage.setItem('hms_monthState', JSON.stringify(monthState));
+    localStorage.setItem('hms_monthId',    getMonthId());
+  } catch(e){}
+}
+function loadState() {
+  try {
+    const sw = localStorage.getItem('hms_weekId');
+    const sm = localStorage.getItem('hms_monthId');
+    if (sw === getWeekId()) weekState = JSON.parse(localStorage.getItem('hms_weekState')||'{}');
+    else { weekState = {}; if(sw) showBanner('weekly'); }
+    if (sm === getMonthId()) monthState = JSON.parse(localStorage.getItem('hms_monthState')||'{}');
+    else { monthState = {}; if(sm) showBanner('monthly'); }
+  } catch(e){ weekState={}; monthState={}; }
+}
+function showBanner(type) {
+  const msg = type==='weekly'
+    ? '🔄 New week — weekly tasks have been reset.'
+    : '🔄 New month — monthly tasks have been reset.';
+  const b = document.createElement('div');
+  b.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 24px;border-radius:30px;font-size:13px;font-family:"DM Sans",sans-serif;font-weight:500;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,0.25);animation:fadeInDown 0.4s ease,fadeOut 0.5s ease 3.5s forwards;';
+  b.textContent=msg;
+  document.body.appendChild(b);
+  setTimeout(()=>b.remove(),4200);
+}
+
+/* ─── WEEKLY RENDER ────────────────────────────────────────────────────────── */
+function renderWeek() {
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML = '';
+  DAYS.forEach(day => {
+    const card = document.createElement('div');
+    card.className = `day-card ${day.theme}`;
+    const tasks = day.tasks.map((t,i) => {
+      const key = `w_${day.name}_${i}`;
+      const done = !!weekState[key];
+      return `<div class="task-item${done?' done':''}" onclick="toggleWeek('${day.name}',${i})">
+        <div class="task-check"></div>
+        <span class="task-text">${t.text}</span>
+        <span class="task-who">${t.who}</span>
+      </div>`;
+    }).join('');
+    card.innerHTML=`<div class="day-header"><span class="day-name">${day.name}</span><span class="day-badge">${day.badge}</span></div><div class="task-list">${tasks}</div>`;
+    grid.appendChild(card);
+  });
+}
+function toggleWeek(dayName,idx){
+  const key=`w_${dayName}_${idx}`;
+  weekState[key]=!weekState[key];
+  renderWeek(); saveState();
+}
+function resetWeek(){ weekState={}; renderWeek(); saveState(); }
+
+/* ─── MONTHLY RENDER ───────────────────────────────────────────────────────── */
+// track collapsed sections
+const collapsed = {};
+
+function renderMonth() {
+  const container = document.getElementById('monthContent');
+  container.innerHTML='';
+  let total=0, done=0;
+
+  MONTHLY.forEach(section => {
+    total += section.items.length;
+    const isCollapsed = !!collapsed[section.section];
+
+    const sec = document.createElement('div');
+    sec.className='month-section';
+
+    const titleEl = document.createElement('div');
+    titleEl.className=`month-section-title${isCollapsed?' collapsed':''}`;
+    titleEl.style.cssText=`background:${section.bg};color:${section.color}`;
+    titleEl.innerHTML=`<span class="sec-icon">${section.icon}</span>${section.section}<span class="sec-arrow">▼</span>`;
+    titleEl.onclick = () => {
+      collapsed[section.section] = !collapsed[section.section];
+      renderMonth();
+    };
+
+    const list = document.createElement('div');
+    list.className=`month-checklist${isCollapsed?' hidden':''}`;
+
+    section.items.forEach((item,i) => {
+      const key=`m_${section.section}_${i}`;
+      const isDone=!!monthState[key];
+      if(isDone) done++;
+      const row=document.createElement('div');
+      row.className=`mc-item${isDone?' done':''}`;
+      row.style.color=section.color;
+      row.innerHTML=`<div class="mc-check"></div><div class="mc-body"><div class="mc-text">${item.text}</div><div class="mc-desc">${item.desc}</div></div><span class="mc-who">${item.who}</span>`;
+      row.onclick = () => toggleMonth(section.section, i);
+      list.appendChild(row);
+    });
+
+    sec.appendChild(titleEl);
+    sec.appendChild(list);
+    container.appendChild(sec);
+  });
+
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('monthProgress').style.width = pct+'%';
+  document.getElementById('monthProgressLabel').textContent = `${done} of ${total} tasks completed this month`;
+}
+function toggleMonth(sectionName,idx){
+  const key=`m_${sectionName}_${idx}`;
+  monthState[key]=!monthState[key];
+  renderMonth(); saveState();
+}
+function resetMonth(){ monthState={}; renderMonth(); saveState(); }
+
+/* ─── NAV ──────────────────────────────────────────────────────────────────── */
+function switchView(view,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(view).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ─── INIT ─────────────────────────────────────────────────────────────────── */
+loadState();
+renderWeek();
+renderMonth();
+</script>
+</body>
+</html>
